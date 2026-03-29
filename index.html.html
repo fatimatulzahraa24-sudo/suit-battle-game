@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Suit Battle Ultimate X - Sound Fix</title>
+
+<style>
+body{
+    margin:0;
+    font-family:'Segoe UI',sans-serif;
+    color:white;
+    text-align:center;
+    background:radial-gradient(circle at center,#141e30,#243b55);
+    overflow-x:hidden;
+}
+.page{display:none;padding:20px;}
+.card{
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(12px);
+    border-radius:20px;
+    padding:30px;
+    width:90%;
+    max-width:900px;
+    margin:40px auto;
+    box-shadow:0 0 40px rgba(0,255,255,0.5);
+}
+.big-title{
+    font-size:45px;
+    text-shadow:0 0 20px cyan,0 0 40px magenta;
+}
+.score-board{
+    font-size:40px;
+    font-weight:bold;
+    margin-bottom:20px;
+    transition:0.3s;
+}
+.score-up{color:lime;transform:scale(1.3);}
+.score-down{color:red;transform:scale(1.3);}
+.arena{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:80px;
+    margin:30px 0;
+}
+.choice-display{
+    font-size:100px;
+    height:120px;
+}
+.shake{animation:shakeAnim 0.5s;}
+@keyframes shakeAnim{
+    0%{transform:translateX(0);}
+    25%{transform:translateX(-10px);}
+    50%{transform:translateX(10px);}
+    75%{transform:translateX(-10px);}
+    100%{transform:translateX(0);}
+}
+button{
+    padding:12px 25px;
+    margin:8px;
+    border:none;
+    border-radius:30px;
+    cursor:pointer;
+    background:linear-gradient(45deg,#ff00cc,#3333ff);
+    color:white;
+}
+button:hover{transform:scale(1.1);}
+input{
+    padding:10px;
+    border-radius:20px;
+    border:none;
+}
+.confetti{
+    position:fixed;
+    width:10px;
+    height:10px;
+    top:0;
+    animation:fall 2s linear forwards;
+}
+@keyframes fall{
+    to{
+        transform:translateY(100vh) rotate(360deg);
+        opacity:0;
+    }
+}
+</style>
+</head>
+<body>
+
+<!-- AUDIO -->
+<audio id="bgMusic" loop preload="auto">
+<source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_7a4e7c6e4a.mp3?filename=epic-battle-ambient-11060.mp3">
+</audio>
+
+<audio id="clickSound" preload="auto">
+<source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_3e6f6b6c44.mp3?filename=click-124467.mp3">
+</audio>
+
+<audio id="drumSound" preload="auto">
+<source src="https://cdn.pixabay.com/download/audio/2022/02/23/audio_8f2d53f88e.mp3?filename=drum-roll-6896.mp3">
+</audio>
+
+<audio id="winSound" preload="auto">
+<source src="https://cdn.pixabay.com/download/audio/2022/03/10/audio_6c6e1f5d5b.mp3?filename=sword-clash-2-6865.mp3">
+</audio>
+
+<audio id="loseSound" preload="auto">
+<source src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_12b0c7443e.mp3?filename=error-126627.mp3">
+</audio>
+
+<!-- WELCOME -->
+<div id="welcomePage" class="page" style="display:block;">
+<div class="card">
+<h1 class="big-title">🔥 SUIT BATTLE ULTIMATE X 🔥</h1>
+<button onclick="goToName()">Mulai Game</button>
+<button onclick="showLeaderboard()">🏆 Leaderboard</button>
+</div>
+</div>
+
+<!-- NAME -->
+<div id="namePage" class="page">
+<div class="card">
+<h2>Masukkan Nama</h2>
+<input type="text" id="playerName" placeholder="Nama Player">
+<br><br>
+<button onclick="startGame()">Mulai</button>
+</div>
+</div>
+
+<!-- GAME -->
+<div id="gamePage" class="page">
+<div class="card">
+<button onclick="backHome()">⬅ Menu</button>
+<h2 id="playerDisplay"></h2>
+<div id="scoreBoard" class="score-board">
+🏆 SCORE: <span id="score">0</span>
+</div>
+
+<div class="arena">
+<div>
+<h3>Kamu</h3>
+<div id="playerChoice" class="choice-display">❔</div>
+</div>
+<div>
+<h3>Komputer</h3>
+<div id="computerChoice" class="choice-display">❔</div>
+</div>
+</div>
+
+<div>
+<button onclick="play('✊')">✊</button>
+<button onclick="play('✋')">✋</button>
+<button onclick="play('✌️')">✌️</button>
+</div>
+
+<h3 id="result"></h3>
+</div>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="leaderboardPage" class="page">
+<div class="card">
+<h2>🏆 LEADERBOARD</h2>
+<div id="leaderboardList"></div>
+<button onclick="showPage('welcomePage')">Kembali</button>
+</div>
+</div>
+
+<script>
+let score=0;
+let player="";
+
+/* UNLOCK AUDIO FIX */
+function unlockAudio(){
+document.querySelectorAll("audio").forEach(a=>{
+a.volume=0.4;
+a.play().then(()=>{
+a.pause();
+a.currentTime=0;
+}).catch(()=>{});
+});
+document.body.removeEventListener("click",unlockAudio);
+}
+document.body.addEventListener("click",unlockAudio);
+
+function showPage(id){
+document.querySelectorAll(".page").forEach(p=>p.style.display="none");
+document.getElementById(id).style.display="block";
+}
+
+function goToName(){showPage("namePage");}
+
+function startGame(){
+player=document.getElementById("playerName").value;
+if(player===""){alert("Masukkan nama!");return;}
+document.getElementById("playerDisplay").innerText=player+" VS Komputer";
+score=0;
+document.getElementById("score").innerText=0;
+
+let bg=document.getElementById("bgMusic");
+bg.volume=0.4;
+bg.play().catch(()=>{});
+
+showPage("gamePage");
+}
+
+function updateScore(change){
+score+=change;
+let board=document.getElementById("scoreBoard");
+document.getElementById("score").innerText=score;
+
+if(change>0){
+board.classList.add("score-up");
+createConfetti();
+let win=document.getElementById("winSound");
+win.currentTime=0;win.play();
+setTimeout(()=>board.classList.remove("score-up"),300);
+}
+if(change<0){
+board.classList.add("score-down");
+document.body.classList.add("shake");
+let lose=document.getElementById("loseSound");
+lose.currentTime=0;lose.play();
+setTimeout(()=>{
+board.classList.remove("score-down");
+document.body.classList.remove("shake");
+},500);
+}
+saveLeaderboard();
+}
+
+function play(playerChoice){
+const choices=["✊","✋","✌️"];
+let computerChoice;
+
+let click=document.getElementById("clickSound");
+click.currentTime=0;click.play();
+
+let drum=document.getElementById("drumSound");
+drum.currentTime=0;drum.play();
+
+document.getElementById("playerChoice").innerText=playerChoice;
+document.getElementById("computerChoice").innerText="❔";
+
+let anim=setInterval(()=>{
+document.getElementById("computerChoice").innerText=
+choices[Math.floor(Math.random()*3)];
+},100);
+
+setTimeout(()=>{
+clearInterval(anim);
+drum.pause();
+
+computerChoice=choices[Math.floor(Math.random()*3)];
+document.getElementById("computerChoice").innerText=computerChoice;
+
+if(playerChoice===computerChoice){
+document.getElementById("result").innerText="Seri!";
+}
+else if(
+(playerChoice==="✊"&&computerChoice==="✌️")||
+(playerChoice==="✋"&&computerChoice==="✊")||
+(playerChoice==="✌️"&&computerChoice==="✋")
+){
+document.getElementById("result").innerText="KAMU MENANG!";
+updateScore(1);
+}
+else{
+document.getElementById("result").innerText="KAMU KALAH!";
+updateScore(-1);
+}
+},2000);
+}
+
+/* Confetti */
+function createConfetti(){
+for(let i=0;i<30;i++){
+let c=document.createElement("div");
+c.className="confetti";
+c.style.left=Math.random()*100+"vw";
+c.style.backgroundColor=
+["red","yellow","lime","cyan","magenta"][Math.floor(Math.random()*5)];
+document.body.appendChild(c);
+setTimeout(()=>c.remove(),2000);
+}
+}
+
+/* Leaderboard */
+function saveLeaderboard(){
+let data=JSON.parse(localStorage.getItem("leaderboard"))||{};
+data[player]=score;
+localStorage.setItem("leaderboard",JSON.stringify(data));
+}
+function showLeaderboard(){
+let data=JSON.parse(localStorage.getItem("leaderboard"))||{};
+let list=document.getElementById("leaderboardList");
+list.innerHTML="";
+let sorted=Object.entries(data).sort((a,b)=>b[1]-a[1]);
+sorted.forEach(item=>{
+list.innerHTML+="<p>"+item[0]+" : "+item[1]+"</p>";
+});
+showPage("leaderboardPage");
+}
+function backHome(){
+saveLeaderboard();
+document.getElementById("bgMusic").pause();
+showPage("welcomePage");
+}
+</script>
+</body>
+</html>
